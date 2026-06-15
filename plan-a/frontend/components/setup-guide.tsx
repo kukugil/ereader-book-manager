@@ -157,8 +157,6 @@ export function SetupGuide({ sn, onComplete }: SetupGuideProps) {
     setPreviewIndex(0)
   }
 
-  const allScreenshots = steps.flatMap((s) => s.screenshots)
-
   return (
     <div className="w-full max-w-6xl">
       {/* ============ Header ============ */}
@@ -243,47 +241,82 @@ export function SetupGuide({ sn, onComplete }: SetupGuideProps) {
 
       {/* ============ Mobile: single column ============ */}
       <div className="sm:hidden flex flex-col gap-6">
-        {steps.map((s) => (
-          <div
-            key={s.step}
-            onClick={() => handleStepClick(s.step)}
-            className="bg-card border border-border rounded-sm"
-            style={{
-              borderLeftWidth: 4,
-              borderLeftColor: s.borderColor,
-              padding: "16px 18px",
-            }}
-          >
-            <div className="flex items-center gap-2.5 mb-2">
-              <span
-                className="text-[11px] font-bold px-2.5 py-1 rounded-sm tracking-wide flex-shrink-0"
-                style={{ background: s.badgeBg, color: s.badgeColor }}
-              >
-                STEP {s.step}
-              </span>
-              <span className="text-base font-semibold text-foreground">{s.title}</span>
+        {steps.map((s) => {
+          const isActive = activeStep === s.step
+          return (
+            <div
+              key={s.step}
+              onClick={() => handleStepClick(s.step)}
+              className="cursor-pointer bg-card border border-border rounded-sm transition-all"
+              style={{
+                borderLeftWidth: 4,
+                borderLeftColor: s.borderColor,
+                padding: "16px 18px",
+                boxShadow: isActive
+                  ? "0 2px 12px rgba(0,0,0,0.06)"
+                  : "0 1px 2px rgba(0,0,0,0.03)",
+                opacity: isActive ? 1 : 0.7,
+              }}
+            >
+              <div className="flex items-center gap-2.5 mb-2">
+                <span
+                  className="text-[11px] font-bold px-2.5 py-1 rounded-sm tracking-wide flex-shrink-0"
+                  style={{ background: s.badgeBg, color: s.badgeColor }}
+                >
+                  STEP {s.step}
+                </span>
+                <span className="text-base font-semibold text-foreground">{s.title}</span>
+                {isActive && (
+                  <span className="ml-auto text-[10px] text-muted-foreground">← 查看中</span>
+                )}
+              </div>
+              <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
             </div>
-            <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
-          </div>
-        ))}
+          )
+        })}
 
-        {/* Screenshot row — horizontal scroll */}
+        {/* Screenshot row — shows current step's screenshots, horizontal scroll */}
         <div>
           <h3 className="text-sm font-semibold text-foreground mb-3">
-            📱 操作示意图 · 左右滑动查看
+            📱 STEP {activeStep} 示意图 · 左右滑动查看
           </h3>
           <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
-            {allScreenshots.map((src, i) => (
-              <img
-                key={i}
-                src={src}
-                alt={`示意图 ${i + 1}`}
-                onClick={() => setFullView(src)}
-                className="h-32 w-auto object-cover border border-border rounded-sm flex-shrink-0 cursor-pointer active:opacity-70"
-                onError={(e) => { (e.target as HTMLImageElement).style.display = "none" }}
-              />
-            ))}
+            {currentStep.screenshots.length === 0 ? (
+              <p className="text-xs text-muted-foreground py-4">暂无示意图</p>
+            ) : (
+              currentStep.screenshots.map((src, i) => (
+                <img
+                  key={i}
+                  src={src}
+                  alt={`步骤${activeStep} 示意图 ${i + 1}`}
+                  onClick={() => setFullView(src)}
+                  className="h-36 w-auto object-cover border border-border rounded-sm flex-shrink-0 cursor-pointer active:opacity-70"
+                  style={{
+                    borderColor: i === previewIndex ? currentStep.borderColor : undefined,
+                    borderWidth: i === previewIndex ? 2 : 1,
+                  }}
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = "none" }}
+                />
+              ))
+            )}
           </div>
+          {/* Dot indicators for multi-image steps */}
+          {currentStep.screenshots.length > 1 && (
+            <div className="flex justify-center gap-2 mt-3">
+              {currentStep.screenshots.map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => setPreviewIndex(i)}
+                  className="w-2.5 h-2.5 rounded-full border-none cursor-pointer transition-all"
+                  style={{
+                    background: i === previewIndex ? currentStep.borderColor : "var(--border)",
+                    transform: i === previewIndex ? "scale(1.3)" : "scale(1)",
+                  }}
+                  aria-label={`查看第${i + 1}张图`}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Button */}
