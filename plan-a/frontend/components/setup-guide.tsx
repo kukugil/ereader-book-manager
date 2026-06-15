@@ -65,14 +65,14 @@ function FullView({ src, alt, onClose }: { src: string; alt: string; onClose: ()
         src={src}
         alt={alt}
         onError={(e) => { (e.target as HTMLImageElement).style.display = "none" }}
-        style={{ maxHeight: "80vh", maxWidth: "92vw", objectFit: "contain" }}
+        style={{ maxHeight: "85vh", maxWidth: "94vw", objectFit: "contain" }}
       />
       <button
         onClick={onClose}
         style={{
-          position: "absolute", top: 16, right: 16, width: 32, height: 32,
+          position: "absolute", top: 24, right: 24, width: 40, height: 40,
           background: "rgba(255,255,255,0.2)", border: "none", color: "#fff",
-          fontSize: 18, cursor: "pointer",
+          fontSize: 22, cursor: "pointer", borderRadius: "50%",
         }}
       >
         ✕
@@ -96,37 +96,36 @@ function PreviewPanel({
   const hasMultiple = screenshots.length > 1
 
   return (
-    <div className="px-5 py-6">
-      <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">
+    <div className="px-6 py-8 sm:px-10 sm:py-10">
+      <h3 className="text-sm font-semibold text-foreground mb-6">
         📱 操作示意图
-      </div>
+      </h3>
 
       {/* Preview image */}
-      <a
-        href={currentSrc}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="block bg-secondary border border-border rounded-sm overflow-hidden mb-3"
+      <div
+        className="bg-secondary border border-border rounded-sm overflow-hidden mb-4 cursor-pointer"
+        onClick={() => window.open(currentSrc, "_blank")}
       >
         <img
           src={currentSrc}
           alt="操作示意图"
           className="w-full h-auto object-contain"
-          style={{ maxHeight: "340px" }}
+          style={{ maxHeight: "420px" }}
           onError={(e) => { (e.target as HTMLImageElement).style.display = "none" }}
         />
-      </a>
+      </div>
 
       {/* Dot indicators */}
       {hasMultiple && (
-        <div className="flex justify-center gap-1.5 mb-3">
+        <div className="flex justify-center gap-2 mb-4">
           {screenshots.map((_, i) => (
             <button
               key={i}
               onClick={() => onIndexChange(i)}
-              className="w-2 h-2 rounded-full border-none cursor-pointer transition-colors"
+              className="w-2.5 h-2.5 rounded-full border-none cursor-pointer transition-all"
               style={{
                 background: i === activeIndex ? borderColor : "var(--border)",
+                transform: i === activeIndex ? "scale(1.3)" : "scale(1)",
               }}
               aria-label={`查看第${i + 1}张图`}
             />
@@ -134,7 +133,7 @@ function PreviewPanel({
         </div>
       )}
 
-      <p className="text-[10px] text-muted-foreground text-center leading-relaxed">
+      <p className="text-xs text-muted-foreground text-center leading-relaxed">
         点击左侧步骤卡片切换示意图，点击图片放大查看
       </p>
     </div>
@@ -161,17 +160,17 @@ export function SetupGuide({ sn, onComplete }: SetupGuideProps) {
   const allScreenshots = steps.flatMap((s) => s.screenshots)
 
   return (
-    <section className="w-full max-w-4xl bg-card border border-border rounded-lg overflow-hidden">
+    <div className="w-full max-w-6xl">
       {/* ============ Header ============ */}
-      <div className="px-6 py-5 sm:px-8 sm:py-6 border-b border-border">
-        <h1 className="text-lg sm:text-xl font-semibold text-foreground tracking-tight mb-1">
+      <div className="mb-8 sm:mb-12 text-center">
+        <h1 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight mb-2">
           传书前准备
         </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {sn ? (
             <>
               设备 SN：
-              <span className="font-mono text-foreground">{sn}</span>
+              <span className="font-mono text-foreground font-medium">{sn}</span>
             </>
           ) : (
             "设备 SN：未识别"
@@ -180,34 +179,38 @@ export function SetupGuide({ sn, onComplete }: SetupGuideProps) {
       </div>
 
       {/* ============ Desktop: two-column layout ============ */}
-      <div className="hidden sm:grid sm:grid-cols-[55%_45%]">
-        {/* Left column */}
-        <div className="px-6 py-6 sm:px-8 sm:py-6 border-r border-border flex flex-col gap-5">
+      <div className="hidden sm:grid sm:grid-cols-[1fr_1fr] gap-10 sm:gap-16">
+        {/* Left column: step cards */}
+        <div className="flex flex-col gap-8">
           {steps.map((s) => {
             const isActive = activeStep === s.step
             return (
               <div
                 key={s.step}
                 onClick={() => handleStepClick(s.step)}
-                className="cursor-pointer transition-shadow"
+                className="cursor-pointer transition-all bg-card border border-border rounded-sm"
                 style={{
-                  borderLeft: `3px solid ${s.borderColor}`,
-                  background: isActive ? "var(--card)" : "var(--secondary)",
-                  padding: "14px 16px",
-                  boxShadow: isActive ? "0 1px 6px rgba(0,0,0,0.06)" : "none",
-                  opacity: isActive ? 1 : 0.75,
+                  borderLeftWidth: 4,
+                  borderLeftColor: s.borderColor,
+                  padding: "24px 28px",
+                  boxShadow: isActive
+                    ? "0 2px 16px rgba(0,0,0,0.06)"
+                    : "0 1px 3px rgba(0,0,0,0.03)",
+                  opacity: isActive ? 1 : 0.7,
                 }}
               >
-                <div className="flex items-center gap-2 mb-1.5">
+                <div className="flex items-center gap-3 mb-3">
                   <span
-                    className="text-[10px] font-bold px-2 py-0.5 rounded-sm"
+                    className="text-[11px] font-bold px-2.5 py-1 rounded-sm tracking-wide"
                     style={{ background: s.badgeBg, color: s.badgeColor }}
                   >
                     STEP {s.step}
                   </span>
-                  <span className="text-sm font-semibold text-foreground">{s.title}</span>
+                  <span className="text-base sm:text-lg font-semibold text-foreground">
+                    {s.title}
+                  </span>
                 </div>
-                <p className="text-xs text-muted-foreground leading-relaxed ml-0">
+                <p className="text-sm text-muted-foreground leading-relaxed">
                   {s.desc}
                 </p>
               </div>
@@ -215,10 +218,10 @@ export function SetupGuide({ sn, onComplete }: SetupGuideProps) {
           })}
 
           {/* Button */}
-          <div className="mt-2 pt-2 text-center sm:text-right">
+          <div className="pt-4">
             <button
               onClick={onComplete}
-              className="px-8 py-2.5 text-sm font-medium text-primary-foreground bg-primary rounded hover:bg-primary/80 transition-colors pixel-button"
+              className="w-full sm:w-auto px-10 py-3 text-sm font-semibold text-primary-foreground bg-primary rounded-sm hover:bg-primary/80 transition-colors pixel-button"
             >
               已完成设置，开始传书 →
             </button>
@@ -226,54 +229,57 @@ export function SetupGuide({ sn, onComplete }: SetupGuideProps) {
         </div>
 
         {/* Right column: sticky preview */}
-        <div className="self-start sticky top-4">
-          <PreviewPanel
-            screenshots={currentStep.screenshots}
-            activeIndex={previewIndex}
-            onIndexChange={setPreviewIndex}
-            borderColor={currentStep.borderColor}
-          />
+        <div className="self-start sticky top-8">
+          <div className="bg-card border border-border rounded-sm">
+            <PreviewPanel
+              screenshots={currentStep.screenshots}
+              activeIndex={previewIndex}
+              onIndexChange={setPreviewIndex}
+              borderColor={currentStep.borderColor}
+            />
+          </div>
         </div>
       </div>
 
       {/* ============ Mobile: single column ============ */}
-      <div className="sm:hidden px-4 py-4 flex flex-col gap-3">
+      <div className="sm:hidden flex flex-col gap-6">
         {steps.map((s) => (
           <div
             key={s.step}
             onClick={() => handleStepClick(s.step)}
+            className="bg-card border border-border rounded-sm"
             style={{
-              borderLeft: `3px solid ${s.borderColor}`,
-              background: "var(--card)",
-              padding: "12px 14px",
+              borderLeftWidth: 4,
+              borderLeftColor: s.borderColor,
+              padding: "16px 18px",
             }}
           >
-            <div className="flex items-center gap-2 mb-1">
+            <div className="flex items-center gap-2.5 mb-2">
               <span
-                className="text-[10px] font-bold px-2 py-0.5 rounded-sm flex-shrink-0"
+                className="text-[11px] font-bold px-2.5 py-1 rounded-sm tracking-wide flex-shrink-0"
                 style={{ background: s.badgeBg, color: s.badgeColor }}
               >
                 STEP {s.step}
               </span>
-              <span className="text-sm font-semibold text-foreground">{s.title}</span>
+              <span className="text-base font-semibold text-foreground">{s.title}</span>
             </div>
-            <p className="text-xs text-muted-foreground leading-relaxed">{s.desc}</p>
+            <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
           </div>
         ))}
 
         {/* Screenshot row — horizontal scroll */}
-        <div className="mt-1">
-          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+        <div>
+          <h3 className="text-sm font-semibold text-foreground mb-3">
             📱 操作示意图 · 左右滑动查看
-          </div>
-          <div className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1">
+          </h3>
+          <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
             {allScreenshots.map((src, i) => (
               <img
                 key={i}
                 src={src}
                 alt={`示意图 ${i + 1}`}
                 onClick={() => setFullView(src)}
-                className="h-28 w-auto object-cover border border-border rounded-sm flex-shrink-0 cursor-pointer active:opacity-70"
+                className="h-32 w-auto object-cover border border-border rounded-sm flex-shrink-0 cursor-pointer active:opacity-70"
                 onError={(e) => { (e.target as HTMLImageElement).style.display = "none" }}
               />
             ))}
@@ -283,7 +289,7 @@ export function SetupGuide({ sn, onComplete }: SetupGuideProps) {
         {/* Button */}
         <button
           onClick={onComplete}
-          className="w-full py-3 text-sm font-medium text-primary-foreground bg-primary rounded hover:bg-primary/80 transition-colors pixel-button"
+          className="w-full py-3.5 text-sm font-semibold text-primary-foreground bg-primary rounded-sm hover:bg-primary/80 transition-colors pixel-button"
         >
           已完成设置，开始传书 →
         </button>
@@ -293,6 +299,6 @@ export function SetupGuide({ sn, onComplete }: SetupGuideProps) {
       {fullView && (
         <FullView src={fullView} alt="示意图" onClose={() => setFullView(null)} />
       )}
-    </section>
+    </div>
   )
 }
