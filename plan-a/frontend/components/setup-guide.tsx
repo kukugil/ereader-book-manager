@@ -20,7 +20,7 @@ const steps: StepInfo[] = [
     borderColor: "var(--success)",
     badgeBg: "#e6f0e8",
     badgeColor: "var(--success)",
-    screenshots: ["/guide/android-bluetooth-network.jpg"],
+    screenshots: ["/guide/android-bluetooth-list.jpg"],
   },
   {
     step: 2,
@@ -29,7 +29,7 @@ const steps: StepInfo[] = [
     borderColor: "var(--accent)",
     badgeBg: "#faf0e8",
     badgeColor: "var(--accent)",
-    screenshots: ["/guide/android-bluetooth-list.jpg"],
+    screenshots: ["/guide/android-bluetooth-network.jpg"],
   },
   {
     step: 3,
@@ -38,11 +38,7 @@ const steps: StepInfo[] = [
     borderColor: "var(--primary)",
     badgeBg: "#e8ecf0",
     badgeColor: "var(--primary)",
-    screenshots: [
-      "/guide/android-sync-1.jpg",
-      "/guide/android-sync-2.jpg",
-      "/guide/微信图片_2026-06-11_155957_562.png",
-    ],
+    screenshots: ["/guide/android-sync-1.jpg"],
   },
 ]
 
