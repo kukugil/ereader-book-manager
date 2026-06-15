@@ -9,9 +9,7 @@ function buildManifest(sn) {
 
 function buildQueue(sn) {
   const books = db.getSelectedBooksBySn(sn);
-  const result = formatBooks(sn, books);
-  result.target = db.getDeviceTarget(sn);
-  return result;
+  return formatBooks(sn, books);
 }
 
 function formatBooks(sn, books) {
