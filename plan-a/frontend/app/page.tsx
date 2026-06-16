@@ -6,6 +6,7 @@ import { Header } from "@/components/header"
 import { UploadTab } from "@/components/upload-tab"
 import { BookListTab } from "@/components/book-list-tab"
 import { SetupGuide } from "@/components/setup-guide"
+import { FirmwareUpdate } from "@/components/firmware-update"
 import { SNProvider, useSN } from "@/hooks/sn-context"
 import { I18nProvider, useT } from "@/lib/i18n"
 
@@ -15,13 +16,27 @@ function HomeContent() {
   const [refreshKey, setRefreshKey] = useState(0)
   const [isIntl, setIsIntl] = useState(false)
   const [showGuide, setShowGuide] = useState(false)
+  const [isFirmwareAction, setIsFirmwareAction] = useState(false)
   const t = useT()
 
   useEffect(() => {
     if (typeof window === "undefined") return
     const h = window.location.hostname
     setIsIntl(h === "43.135.183.44" || h.startsWith("us."))
+    const params = new URLSearchParams(window.location.search)
+    if (params.get("action") === "firmware") {
+      setIsFirmwareAction(true)
+    }
   }, [])
+
+  // Firmware update QR scan — highest priority
+  if (isFirmwareAction && deviceSN) {
+    return (
+      <main className="min-h-screen bg-background flex items-start justify-center px-4 py-8 sm:px-10 sm:py-20">
+        <FirmwareUpdate sn={deviceSN} />
+      </main>
+    )
+  }
 
   // Show setup guide for first-time QR scan or when help button clicked
   if (showGuide || (isNewSN && deviceSN)) {

@@ -3,6 +3,9 @@ const db = require('../db');
 const { regenerateManifest, readManifest } = require('../manifest');
 const { validateSN, asyncHandler } = require('../middleware');
 const { resolveBookFilePath, coverPath, fileExists, sanitizeTitle } = require('../storage');
+const { v4: uuidv4 } = require('uuid');
+const CONFIG = require('../config');
+const fs = require('fs');
 const fsp = require('fs/promises');
 const path = require('path');
 
@@ -349,6 +352,159 @@ router.get('/devices/:sn/manifest',
     const manifest = await readManifest(req.validatedSN);
     if (!manifest) return res.status(404).json({ error: 'No manifest found' });
     res.json(manifest);
+  })
+);
+
+/**
+ * @openapi
+ * /api/v1/devices/{sn}/firmware:
+ *   get:
+ *     tags: [Devices]
+ *     summary: 获取可用固件列表（读 /opt/plan-a/firmware/ 目录）
+ *     parameters:
+ *       - in: path
+ *         name: sn
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: 固件列表
+ */
+router.get('/devices/:sn/firmware',
+  validateSN,
+  asyncHandler(async (req, res) => {
+    const dir = CONFIG.FIRMWARE_DIR;
+    let files = [];
+    try {
+      const entries = await fsp.readdir(dir, { withFileTypes: true });
+      files = entries
+        .filter(e => e.isFile() && e.name.toLowerCase().endsWith('.bin'))
+        .map(e => ({ name: e.name }));
+    } catch {
+      // 目录不存在或读取出错 → 返回空列表
+    }
+
+    // 补充文件大小和修改时间
+    const result = [];
+    for (const f of files) {
+      try {
+        const stat = await fsp.stat(path.join(dir, f.name));
+        result.push({
+          name: f.name,
+          size: stat.size,
+          updatedAt: stat.mtime.toISOString(),
+        });
+      } catch {
+        result.push({ name: f.name, size: 0, updatedAt: '' });
+      }
+    }
+
+    // 按修改时间倒序，最新的在前
+    result.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+
+    res.json({
+      sn: req.validatedSN,
+      firmware: result,
+      latest: result.length > 0 ? result[0] : null,
+    });
+  })
+);
+
+/**
+ * @openapi
+ * /api/v1/devices/{sn}/firmware/push:
+ *   post:
+ *     tags: [Devices]
+ *     summary: 推送固件到设备 queue
+ *     parameters:
+ *       - in: path
+ *         name: sn
+ *         required: true
+ *         schema: { type: string }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [filename]
+ *             properties:
+ *               filename:
+ *                 type: string
+ *                 example: "firmware_v2.1.3.bin"
+ *     responses:
+ *       200:
+ *         description: 推送成功
+ *       400:
+ *         description: 文件不存在
+ */
+router.post('/devices/:sn/firmware/push',
+  validateSN,
+  express.json(),
+  asyncHandler(async (req, res) => {
+    const sn = req.validatedSN;
+    const { filename } = req.body || {};
+    if (!filename) return res.status(400).json({ error: '缺少 filename 参数' });
+
+    // 安全检查：防止路径穿越
+    const basename = path.basename(filename);
+    const srcPath = path.join(CONFIG.FIRMWARE_DIR, basename);
+
+    if (!fs.existsSync(srcPath)) {
+      return res.status(400).json({ error: '固件文件不存在' });
+    }
+
+    const stat = fs.statSync(srcPath);
+
+    // 复制到设备存储目录
+    const { booksDir, ensureDirs } = require('../storage');
+    await ensureDirs(sn);
+    const bookId = `b_${uuidv4().replace(/-/g, '').slice(0, 12)}`;
+    const ext = path.extname(basename);
+    const destPath = path.join(booksDir(sn), `${bookId}${ext}`);
+    await fsp.copyFile(srcPath, destPath);
+
+    // 写入数据库
+    const sortOrder = (Date.now() / 1000) | 0;
+    db.insertBook({
+      book_id: bookId,
+      sn,
+      title: basename,
+      author: 'firmware',
+      file_size: stat.size,
+      format: ext.replace('.', ''),
+      checksum: null,
+      metadata_version: 1,
+      sort_order: sortOrder,
+      filename: `${bookId}${ext}`,
+      file_type: 'waveform',
+    });
+
+    // 清除旧固件的选中状态，只推送这一个
+    const { isWaveformItem } = require('../file-type');
+    const allBooks = db.getBooksBySn(sn);
+    const oldFirmwareIds = allBooks
+      .filter(b => isWaveformItem(b) && b.book_id !== bookId)
+      .map(b => b.book_id);
+
+    // 标记当前固件为选中
+    db.selectBooks(sn, [bookId]);
+
+    // 清理旧固件（从数据库和磁盘）
+    for (const oldId of oldFirmwareIds) {
+      try {
+        const oldBook = db.getBook(oldId);
+        if (oldBook) {
+          const { resolveBookFilePath, fileExists } = require('../storage');
+          const oldPath = await resolveBookFilePath(sn, oldBook);
+          if (await fileExists(oldPath)) await fsp.unlink(oldPath);
+        }
+      } catch { /* 清理失败不阻塞 */ }
+      try { db.deleteBook(oldId); } catch {}
+    }
+
+    await regenerateManifest(sn);
+    res.json({ ok: true, book_id: bookId, filename: basename, size: stat.size });
   })
 );
 
