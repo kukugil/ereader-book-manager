@@ -26,7 +26,7 @@ function HomeContent() {
   // Show setup guide for first-time QR scan or when help button clicked
   if (showGuide || (isNewSN && deviceSN)) {
     return (
-      <main className="min-h-screen bg-background flex items-start justify-center px-4 py-8 sm:px-8 sm:py-16">
+      <main className="min-h-screen bg-background flex items-start justify-center px-4 py-8 sm:px-10 sm:py-20">
         <SetupGuide
           sn={deviceSN || ""}
           onComplete={() => { dismissNewSN(); setShowGuide(false) }}
