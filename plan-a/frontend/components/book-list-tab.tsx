@@ -56,6 +56,8 @@ function SortableBook({ book, selected, onToggle, onDelete, onShowConfirm, confl
   conflictDisabled?: boolean
   t: (key: string, ...args: any[]) => string
 }) {
+  const [titleExpanded, setTitleExpanded] = useState(false)
+
   const {
     attributes,
     listeners,
@@ -133,14 +135,21 @@ function SortableBook({ book, selected, onToggle, onDelete, onShowConfirm, confl
         </div>
 
         <div className="flex-1 min-w-0">
-          <div className="flex items-start gap-2 mb-0.5">
+          <div className="flex items-center gap-2 mb-0.5">
             <h3
-              className="text-foreground text-sm sm:text-base font-medium line-clamp-2 sm:line-clamp-1 leading-snug"
+              className={`text-foreground text-sm sm:text-base font-medium cursor-default sm:cursor-auto ${titleExpanded ? 'whitespace-normal break-all' : 'truncate'}`}
               title={book.title}
+              onClick={(e) => {
+                // Mobile only: tap title to expand/collapse
+                if (window.innerWidth < 640) {
+                  e.stopPropagation()
+                  setTitleExpanded(!titleExpanded)
+                }
+              }}
             >
               {book.title}
             </h3>
-            <span className={`text-[10px] sm:text-xs px-1.5 py-0.5 rounded font-medium flex-shrink-0 mt-0.5 ${formatBadge(book.type)}`}>
+            <span className={`text-[10px] sm:text-xs px-1.5 py-0.5 rounded font-medium flex-shrink-0 ${formatBadge(book.type)}`}>
               {book.type}
             </span>
           </div>
@@ -389,7 +398,7 @@ export function BookListTab({ refreshKey, onGoUpload }: BookListTabProps) {
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6 pb-20 sm:pb-0">
+    <div className="space-y-4 sm:space-y-6">
       {error && (
         <div className="px-3 sm:px-4 py-2 bg-destructive/10 border border-destructive/30 text-destructive text-xs sm:text-sm rounded">
           {error}
@@ -401,8 +410,8 @@ export function BookListTab({ refreshKey, onGoUpload }: BookListTabProps) {
         </div>
       )}
 
-      {/* Action Buttons — sticky bottom bar on mobile */}
-      <div className="sm:static fixed bottom-0 left-0 right-0 z-30 bg-background/95 backdrop-blur-sm border-t border-border px-3 py-3 sm:px-0 sm:py-0 sm:border-0 sm:bg-transparent flex items-center gap-2 flex-wrap">
+      {/* Action Buttons — sticky top on mobile */}
+      <div className="sm:static sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b border-border -mx-3 px-3 py-2.5 sm:mx-0 sm:px-0 sm:py-0 sm:border-0 sm:bg-transparent flex items-center gap-2 flex-wrap">
         <button
           onClick={handleRefresh}
           disabled={refreshing}
