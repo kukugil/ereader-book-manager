@@ -35,6 +35,8 @@ function sanitizeTitle(title) {
  * URL format: /dl/{sn}/books/{bookId}/{encodeURIComponent(title)}.{format}
  *
  * UTF-8 safe: never splits multi-byte characters.
+ * Prefers natural boundaries (punctuation, spaces, book-title marks)
+ * and appends an ellipsis (…) when truncation occurs.
  */
 function truncateTitleForURL(title, sn, bookId, format, maxUrlBytes = 150) {
   if (!title) return 'untitled';
@@ -43,10 +45,16 @@ function truncateTitleForURL(title, sn, bookId, format, maxUrlBytes = 150) {
   const budget = maxUrlBytes - overhead;
   if (budget <= 0) return 'untitled';
 
-  // Fast path: full title fits
+  // Fast path: full title fits within budget
   if (Buffer.byteLength(encodeURIComponent(title)) <= budget) return title;
 
-  // Binary search on raw UTF-8 bytes
+  // Reserve room for the ellipsis (… encodes to %E2%80%A6 = 9 bytes)
+  const ELLIPSIS = '…';
+  const ellipsisCost = Buffer.byteLength(encodeURIComponent(ELLIPSIS));
+  const effectiveBudget = budget - ellipsisCost;
+  if (effectiveBudget <= 0) return ELLIPSIS;
+
+  // Binary search on raw UTF-8 bytes to find max safe prefix
   const buf = Buffer.from(title, 'utf8');
   let lo = 0, hi = buf.length, best = 0;
 
@@ -57,15 +65,33 @@ function truncateTitleForURL(title, sn, bookId, format, maxUrlBytes = 150) {
     try { candidate = slice.toString('utf8'); }
     catch { hi = mid - 1; continue; }
 
-    if (Buffer.byteLength(encodeURIComponent(candidate)) <= budget) {
+    if (Buffer.byteLength(encodeURIComponent(candidate)) <= effectiveBudget) {
       best = mid; lo = mid + 1;
     } else {
       hi = mid - 1;
     }
   }
 
-  if (best === 0) return 'untitled';
-  return buf.slice(0, best).toString('utf8');
+  if (best === 0) return ELLIPSIS;
+
+  const safe = buf.slice(0, best).toString('utf8');
+
+  // Find the last natural delimiter to cut at (strongest → weakest)
+  // 《书名》 . - — space CJK-punctuation
+  const DELIMITERS = /[》\.\-— 　，、；：。！？“”'"｜｜・·]/g;
+  let lastIdx = -1;
+  let match;
+  while ((match = DELIMITERS.exec(safe)) !== null) {
+    lastIdx = match.index;
+  }
+
+  if (lastIdx > 0) {
+    // Cut at delimiter + ellipsis
+    return safe.slice(0, lastIdx + 1) + ELLIPSIS;
+  }
+
+  // No delimiter found — hard cut at safe boundary + ellipsis
+  return safe + ELLIPSIS;
 }
 
 // 新文件命名：{bookId}.{format}，无碰撞
