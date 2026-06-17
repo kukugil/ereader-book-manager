@@ -2,13 +2,22 @@ services:
   - type: web
     name: ereader-book-manager
     env: node
-    runtime: node-20
+    region: singapore
+    plan: starter
     rootDir: plan-a
     buildCommand: npm install
-    startCommand: node server/index.js
-    healthCheckPath: /health
+    startCommand: npm start
+    healthCheckPath: /api/v1/devices/SN001/status
     envVars:
+      - key: PORT
+        value: "3001"
       - key: NODE_ENV
         value: production
-      - key: NODE_OPTIONS
-        value: --max-old-space-size=256
+      - key: STORAGE_OVERRIDE
+        value: /data
+      - key: SESSION_SECRET
+        generateValue: true
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1
