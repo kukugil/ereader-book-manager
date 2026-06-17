@@ -109,7 +109,6 @@ export function UploadTab({ onUploadComplete }: UploadTabProps) {
     accept: {
       'text/plain': ['.txt'],
       'application/epub+zip': ['.epub'],
-      'application/octet-stream': ['.bin']
     },
     maxSize: 500 * 1024 * 1024,
     disabled: !isValidSN,
