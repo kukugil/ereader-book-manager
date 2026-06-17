@@ -23,7 +23,8 @@ const CONFIG = {
   SN_PATTERN: /^[a-zA-Z0-9][a-zA-Z0-9-]{0,63}$/,
   RATE_LIMIT_WINDOW_MS: 60 * 1000,
   RATE_LIMIT_MAX: 30,
-  FIRMWARE_DIR: process.env.FIRMWARE_DIR || path.resolve('/opt/plan-a/firmware'),
+  FIRMWARE_DIR: process.env.FIRMWARE_DIR
+    || path.resolve(process.env.STORAGE_OVERRIDE || '/opt/plan-a', 'firmware'),
 };
 
 module.exports = CONFIG;
