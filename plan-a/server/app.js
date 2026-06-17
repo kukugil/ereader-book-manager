@@ -136,6 +136,14 @@ app.use('/api', (req, res, next) => {
 app.use('/api/v1', uploadRoutes);
 app.use('/api/v1', deviceRoutes);
 
+const { adminLogin, adminLogout, adminCheck } = require('./middleware/admin-auth');
+app.post('/api/v1/admin/login', adminLogin);
+app.post('/api/v1/admin/logout', adminLogout);
+app.get('/api/v1/admin/check', adminCheck);
+
+const adminRoutes = require('./routes/admin');
+app.use('/api/v1', adminRoutes);
+
 // Swagger UI (optional — skipped if swagger.js is not deployed)
 try {
   const swaggerUi = require('swagger-ui-express');
