@@ -106,12 +106,17 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     const urlLang = params.get("lang")
     if (urlLang === "en") return "en"
     if (urlLang === "zh") return "zh"
-    // 2. Saved preference — synchronous, no flash
+    // 2. Saved preference
     try {
       const saved = localStorage.getItem("ereader-lang")
       if (saved === "zh" || saved === "en") return saved
     } catch {}
-    // 3. Fallback: let useEffect handle browser language (async-safe)
+    // 3. Host-based: international server → English
+    const host = window.location.hostname
+    const isIntl = host === "43.135.183.44" || host.startsWith("us.")
+    // 4. Browser language (sync — no flash)
+    if (!isIntl && navigator.language.startsWith("zh")) return "zh"
+    // 5. Fallback
     return "en"
   })
 
@@ -121,21 +126,14 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     setLangRaw(l)
   }, [])
 
+  // Persist auto-detected language for next visit
   useEffect(() => {
-    if (typeof window === "undefined") return
-    // Skip if already determined by URL param or saved pref (handled in lazy init)
-    const params = new URLSearchParams(window.location.search)
-    if (params.get("lang")) return
     try {
-      if (localStorage.getItem("ereader-lang")) return
+      if (!localStorage.getItem("ereader-lang")) {
+        localStorage.setItem("ereader-lang", lang)
+      }
     } catch {}
-    // Host-based default: international IP → English
-    const host = window.location.hostname
-    const isIntl = host === "43.135.183.44" || host.startsWith("us.")
-    // Browser language — zh* → Chinese, everything else → English
-    if (!isIntl && navigator.language.startsWith("zh")) { setLangRaw("zh"); return }
-    setLangRaw("en")
-  }, [])
+  }, [lang])
 
   const t = useCallback((key: string, ...args: any[]) => tValue(key, lang, args), [lang])
 
