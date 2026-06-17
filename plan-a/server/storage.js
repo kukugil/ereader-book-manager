@@ -25,6 +25,49 @@ function sanitizeTitle(title) {
     .slice(0, 100) || 'untitled'
 }
 
+/**
+ * Truncate a book title to fit within a download URL byte limit.
+ *
+ * The e-reader has a 150-byte limit on download URLs. This function
+ * truncates the title so the full URL never exceeds that limit,
+ * accounting for variable-length components (sn, bookId, format).
+ *
+ * URL format: /dl/{sn}/books/{bookId}/{encodeURIComponent(title)}.{format}
+ *
+ * UTF-8 safe: never splits multi-byte characters.
+ */
+function truncateTitleForURL(title, sn, bookId, format, maxUrlBytes = 150) {
+  if (!title) return 'untitled';
+
+  const overhead = Buffer.byteLength(`/dl/${sn}/books/${bookId}/`) + Buffer.byteLength(`.${format}`);
+  const budget = maxUrlBytes - overhead;
+  if (budget <= 0) return 'untitled';
+
+  // Fast path: full title fits
+  if (Buffer.byteLength(encodeURIComponent(title)) <= budget) return title;
+
+  // Binary search on raw UTF-8 bytes
+  const buf = Buffer.from(title, 'utf8');
+  let lo = 0, hi = buf.length, best = 0;
+
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const slice = buf.slice(0, mid);
+    let candidate;
+    try { candidate = slice.toString('utf8'); }
+    catch { hi = mid - 1; continue; }
+
+    if (Buffer.byteLength(encodeURIComponent(candidate)) <= budget) {
+      best = mid; lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+
+  if (best === 0) return 'untitled';
+  return buf.slice(0, best).toString('utf8');
+}
+
 // 新文件命名：{bookId}.{format}，无碰撞
 function bookPath(sn, bookId, format) {
   const ext = format ? `.${format}` : ''
@@ -109,5 +152,5 @@ async function atomicWrite(filePath, content) {
 module.exports = {
   snDir, booksDir, coversDir, bookPath, resolveBookFilePath, coverPath, manifestPath, manifestTmpPath,
   ensureDirs, fileExists, getFileSize, sha256File, sanitizeSN, sanitizeFilename, sanitizeTitle,
-  removeDir, atomicWrite,
+  truncateTitleForURL, removeDir, atomicWrite,
 };

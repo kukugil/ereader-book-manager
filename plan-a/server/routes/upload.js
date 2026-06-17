@@ -4,7 +4,7 @@ const path = require('path');
 const { v4: uuidv4 } = require('uuid');
 const CONFIG = require('../config');
 const db = require('../db');
-const { ensureDirs, bookPath, sha256File, sanitizeTitle } = require('../storage');
+const { ensureDirs, bookPath, sha256File, sanitizeTitle, truncateTitleForURL } = require('../storage');
 const { regenerateManifest } = require('../manifest');
 const { extractCover } = require('../cover');
 const { validateSN, rateLimiter, asyncHandler } = require('../middleware');
@@ -79,7 +79,7 @@ async function registerBookFromFile({ sn, sourcePath, originalName, fileSize }) 
   const bookId = `b_${uuidv4().replace(/-/g, '').slice(0, 12)}`;
   const ext = path.extname(originalName).toLowerCase();
   const { detectFileType } = require('../file-type');
-  const title = fixFilenameEncoding(path.basename(originalName, ext));
+  const rawTitle = fixFilenameEncoding(path.basename(originalName, ext));
   await ensureDirs(sn);
 
   const fsp = require('fs/promises');
@@ -99,6 +99,10 @@ async function registerBookFromFile({ sn, sourcePath, originalName, fileSize }) 
 
   const format = detection.format;
   const file_type = detection.file_type;
+
+  // Truncate title to fit within 150-byte download URL limit
+  const title = truncateTitleForURL(rawTitle, sn, bookId, format, 150);
+
   const finalPath = bookPath(sn, bookId, format);
   if (tmpPath !== finalPath) await fsp.rename(tmpPath, finalPath);
   const checksum = await sha256File(finalPath);
