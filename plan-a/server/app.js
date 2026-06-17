@@ -19,6 +19,18 @@ const app = express();
 app.set('etag', false);
 app.use(express.json());
 
+const session = require('express-session');
+app.use(session({
+  secret: process.env.SESSION_SECRET || 'ereader-admin-secret-change-me',
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    sameSite: 'lax',
+    maxAge: 24 * 60 * 60 * 1000, // 24 hours
+  },
+}));
+
 // Static file serving for /dl/
 app.use('/dl', (req, res, next) => {
   const seg = req.path.split('/').filter(Boolean);
