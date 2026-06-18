@@ -1,6 +1,10 @@
-const CACHE_NAME = 'ereader-v1'
+const CACHE_NAME = 'ereader-v2'
 
 self.addEventListener('install', (event) => {
+  // Purge old cache
+  event.waitUntil(
+    caches.keys().then(names => Promise.all(names.map(n => caches.delete(n))))
+  )
   self.skipWaiting()
 })
 
@@ -16,18 +20,16 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
+  // Network-first: always try server, fall back to cache
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const fetched = fetch(event.request).then((response) => {
-        if (response.ok) {
-          const clone = response.clone()
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, clone)
-          })
-        }
-        return response
-      })
-      return cached || fetched
-    })
+    fetch(event.request).then((response) => {
+      if (response.ok) {
+        const clone = response.clone()
+        caches.open(CACHE_NAME).then((cache) => {
+          cache.put(event.request, clone)
+        })
+      }
+      return response
+    }).catch(() => caches.match(event.request))
   )
 })
