@@ -252,6 +252,16 @@ export function FirmwareUpdate({ sn }: { sn: string }) {
           </div>
         </div>
       )}
+
+      {/* Skip / back to book transfer */}
+      <div className="text-center mt-6">
+        <a
+          href="/"
+          className="text-xs text-muted-foreground hover:text-foreground transition-colors underline-offset-2 hover:underline"
+        >
+          ← 跳过，前往传书
+        </a>
+      </div>
     </div>
   )
 }
