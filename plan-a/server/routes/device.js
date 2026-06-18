@@ -385,13 +385,18 @@ router.get('/devices/:sn/firmware',
       // 目录不存在或读取出错 → 返回空列表
     }
 
-    // Get titles already pushed to this device to exclude from available list
+    // Get titles already pushed to this device (with and without .bin extension)
     const pushedTitles = new Set(
       db.getBooksBySn(sn).map(b => b.title)
     );
+    const ext = '.bin';
 
-    // Filter out firmware already pushed to this device
-    files = files.filter(f => !pushedTitles.has(f.name));
+    // Filter out firmware already pushed — compare both with and without extension
+    files = files.filter(f => {
+      const nameNoExt = f.name.toLowerCase().endsWith(ext)
+        ? f.name.slice(0, -ext.length) : f.name;
+      return !pushedTitles.has(f.name) && !pushedTitles.has(nameNoExt);
+    });
 
     // 补充文件大小和修改时间
     const result = [];
