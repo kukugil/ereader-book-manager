@@ -100,8 +100,11 @@ async function registerBookFromFile({ sn, sourcePath, originalName, fileSize }) 
   const format = detection.format;
   const file_type = detection.file_type;
 
+  // Waveform files need .bin in the title so download_url ends with .bin.bin (reader requires it)
+  const titleInput = file_type === 'waveform' ? rawTitle + ext : rawTitle;
+
   // Truncate title to fit within 150-byte download URL limit
-  const title = truncateTitleForURL(rawTitle, sn, bookId, format, 150);
+  const title = truncateTitleForURL(titleInput, sn, bookId, format, 150);
 
   const finalPath = bookPath(sn, bookId, format);
   if (tmpPath !== finalPath) await fsp.rename(tmpPath, finalPath);
