@@ -62,7 +62,7 @@ function isTXT(filePath) {
   try {
     const stat = fs.statSync(filePath);
     const size = Math.min(stat.size, 2048);
-    if (size === 0) return true;  // empty file is valid text
+    if (size === 0) return false;
     const buf = Buffer.alloc(size);
     const fd = fs.openSync(filePath, 'r');
     try { fs.readSync(fd, buf, 0, size, 0); }
