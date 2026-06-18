@@ -457,23 +457,26 @@ router.post('/devices/:sn/firmware/push',
     const stat = fs.statSync(srcPath);
 
     // 复制到设备存储目录
-    const { booksDir, ensureDirs } = require('../storage');
+    const { booksDir, ensureDirs, sha256File } = require('../storage');
     await ensureDirs(sn);
     const bookId = `b_${uuidv4().replace(/-/g, '').slice(0, 12)}`;
     const ext = path.extname(basename);
     const destPath = path.join(booksDir(sn), `${bookId}${ext}`);
     await fsp.copyFile(srcPath, destPath);
 
-    // 写入数据库
+    // Compute checksum
+    const checksum = await sha256File(destPath);
+
+    // 写入数据库 — 字段格式与普通上传一致
     const sortOrder = (Date.now() / 1000) | 0;
     db.insertBook({
       book_id: bookId,
       sn,
-      title: basename,
-      author: 'firmware',
+      title: path.basename(basename, ext),  // strip .bin extension
+      author: '',
       file_size: stat.size,
       format: ext.replace('.', ''),
-      checksum: null,
+      checksum,
       metadata_version: 1,
       sort_order: sortOrder,
       filename: `${bookId}${ext}`,
