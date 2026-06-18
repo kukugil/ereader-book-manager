@@ -373,6 +373,7 @@ router.get('/devices/:sn/manifest',
 router.get('/devices/:sn/firmware',
   validateSN,
   asyncHandler(async (req, res) => {
+    const sn = req.validatedSN;
     const dir = CONFIG.FIRMWARE_DIR;
     let files = [];
     try {
@@ -383,6 +384,14 @@ router.get('/devices/:sn/firmware',
     } catch {
       // 目录不存在或读取出错 → 返回空列表
     }
+
+    // Get titles already pushed to this device to exclude from available list
+    const pushedTitles = new Set(
+      db.getBooksBySn(sn).map(b => b.title)
+    );
+
+    // Filter out firmware already pushed to this device
+    files = files.filter(f => !pushedTitles.has(f.name));
 
     // 补充文件大小和修改时间
     const result = [];
@@ -403,7 +412,7 @@ router.get('/devices/:sn/firmware',
     result.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
 
     res.json({
-      sn: req.validatedSN,
+      sn,
       firmware: result,
       latest: result.length > 0 ? result[0] : null,
     });
