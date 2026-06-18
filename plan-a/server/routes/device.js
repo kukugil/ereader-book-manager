@@ -2,7 +2,7 @@ const express = require('express');
 const db = require('../db');
 const { regenerateManifest, readManifest } = require('../manifest');
 const { validateSN, asyncHandler } = require('../middleware');
-const { resolveBookFilePath, coverPath, fileExists, sanitizeTitle } = require('../storage');
+const { resolveBookFilePath, coverPath, fileExists, sanitizeTitle, sha256File } = require('../storage');
 const { v4: uuidv4 } = require('uuid');
 const CONFIG = require('../config');
 const fs = require('fs');
@@ -385,41 +385,39 @@ router.get('/devices/:sn/firmware',
       // 目录不存在或读取出错 → 返回空列表
     }
 
-    // Get titles already pushed to this device (with and without .bin extension)
-    const pushedTitles = new Set(
-      db.getBooksBySn(sn).map(b => b.title)
+    // Collect checksums of firmware already pushed to this device
+    const pushedHashes = new Set(
+      db.getBooksBySn(sn)
+        .filter(b => b.file_type === 'waveform' && b.checksum)
+        .map(b => b.checksum)
     );
-    const ext = '.bin';
 
-    // Filter out firmware already pushed — compare both with and without extension
-    files = files.filter(f => {
-      const nameNoExt = f.name.toLowerCase().endsWith(ext)
-        ? f.name.slice(0, -ext.length) : f.name;
-      return !pushedTitles.has(f.name) && !pushedTitles.has(nameNoExt);
-    });
-
-    // 补充文件大小和修改时间
-    const result = [];
+    // Filter out firmware already pushed (match by content hash, not filename)
+    const remaining = [];
     for (const f of files) {
+      const p = path.join(dir, f.name);
+      let hash;
+      try { hash = await sha256File(p); } catch { hash = null; }
+      if (hash && pushedHashes.has(hash)) continue;
       try {
-        const stat = await fsp.stat(path.join(dir, f.name));
-        result.push({
+        const stat = await fsp.stat(p);
+        remaining.push({
           name: f.name,
           size: stat.size,
           updatedAt: stat.mtime.toISOString(),
         });
       } catch {
-        result.push({ name: f.name, size: 0, updatedAt: '' });
+        remaining.push({ name: f.name, size: 0, updatedAt: '' });
       }
     }
 
     // 按修改时间倒序，最新的在前
-    result.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+    remaining.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
 
     res.json({
       sn,
-      firmware: result,
-      latest: result.length > 0 ? result[0] : null,
+      firmware: remaining,
+      latest: remaining.length > 0 ? remaining[0] : null,
     });
   })
 );
