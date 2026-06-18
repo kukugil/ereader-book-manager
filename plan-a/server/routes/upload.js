@@ -76,6 +76,12 @@ function validateChunkMeta(body) {
 }
 
 async function registerBookFromFile({ sn, sourcePath, originalName, fileSize }) {
+  if (!fileSize || fileSize <= 0) {
+    const err = new Error('文件为空，无法上传 / File is empty');
+    err.status = 400;
+    err.expose = true;
+    throw err;
+  }
   const bookId = `b_${uuidv4().replace(/-/g, '').slice(0, 12)}`;
   const ext = path.extname(originalName).toLowerCase();
   const { detectFileType } = require('../file-type');
@@ -100,11 +106,8 @@ async function registerBookFromFile({ sn, sourcePath, originalName, fileSize }) 
   const format = detection.format;
   const file_type = detection.file_type;
 
-  // Waveform files need .bin in the title so download_url ends with .bin.bin (reader requires it)
-  const titleInput = file_type === 'waveform' ? rawTitle + ext : rawTitle;
-
   // Truncate title to fit within 150-byte download URL limit
-  const title = truncateTitleForURL(titleInput, sn, bookId, format, 150);
+  const title = truncateTitleForURL(rawTitle, sn, bookId, format, 150);
 
   const finalPath = bookPath(sn, bookId, format);
   if (tmpPath !== finalPath) await fsp.rename(tmpPath, finalPath);

@@ -39,6 +39,7 @@ const translations: Record<string, Record<Lang, string>> = {
   supportedFormats: { zh: "支持 TXT / EPUB / BIN，单文件最大 500MB", en: "Supports TXT / EPUB / BIN, max 500MB per file" },
   unsupportedFormat: { zh: "不支持此文件格式，仅支持 TXT / EPUB / BIN", en: "Unsupported file format. Only TXT / EPUB / BIN allowed." },
   fileTooLarge: { zh: "文件过大，单文件最大 500MB", en: "File too large. Maximum 500MB per file." },
+  fileIsEmpty: { zh: "文件为空，无法上传", en: "File is empty, cannot upload" },
   uploadProgress: { zh: "上传进度", en: "Upload progress" },
   uploadSuccess: { zh: "上传成功", en: "Uploaded" },
   uploadFailed: { zh: "失败", en: "Failed" },

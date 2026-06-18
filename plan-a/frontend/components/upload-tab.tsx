@@ -28,7 +28,14 @@ export function UploadTab({ onUploadComplete }: UploadTabProps) {
   const [totalSize, setTotalSize] = useState(0)
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
-    const newFiles: UploadedFile[] = acceptedFiles.map((file) => ({
+    // Filter out empty files
+    const nonEmpty = acceptedFiles.filter(f => f.size > 0)
+    if (nonEmpty.length < acceptedFiles.length) {
+      toast.error(t("fileIsEmpty"), { duration: 3000 })
+    }
+    if (nonEmpty.length === 0) return
+
+    const newFiles: UploadedFile[] = nonEmpty.map((file) => ({
       name: file.name,
       id: `b_${Math.random().toString(36).substr(2, 12)}`,
       status: "uploading" as const,
@@ -37,10 +44,10 @@ export function UploadTab({ onUploadComplete }: UploadTabProps) {
 
     setUploadedFiles((prev) => [...prev, ...newFiles])
     setTotalProgress(0)
-    setTotalSize(acceptedFiles.reduce((sum, f) => sum + f.size, 0))
+    setTotalSize(nonEmpty.reduce((sum, f) => sum + f.size, 0))
 
-    if (acceptedFiles.length === 1) {
-      const file = acceptedFiles[0]
+    if (nonEmpty.length === 1) {
+      const file = nonEmpty[0]
       const fileEntry = newFiles[0]
       uploadBook(deviceSN, file, (loaded, total) => {
         setTotalProgress(Math.round((loaded / total) * 100))
@@ -66,8 +73,8 @@ export function UploadTab({ onUploadComplete }: UploadTabProps) {
           )
           toast.error(err.message || t("uploadFailed"))
         })
-    } else if (acceptedFiles.length > 1) {
-      uploadBooks(deviceSN, acceptedFiles, (loaded, total) => {
+    } else if (nonEmpty.length > 1) {
+      uploadBooks(deviceSN, nonEmpty, (loaded, total) => {
         setTotalProgress(Math.round((loaded / total) * 100))
       })
         .then((result) => {
