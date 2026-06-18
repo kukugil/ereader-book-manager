@@ -27,6 +27,15 @@ function HomeContent() {
     if (params.get("action") === "firmware") {
       setIsFirmwareAction(true)
     }
+    // Auto-detect firmware when SN is present without explicit action
+    // (reader QR codes for waveform update only carry sn, not action=firmware)
+    if (!params.get("action") && params.get("sn")) {
+      const sn = params.get("sn")
+      fetch(`/api/v1/devices/${encodeURIComponent(sn)}/firmware`)
+        .then(r => r.ok ? r.json() : null)
+        .then(d => { if (d?.latest) setIsFirmwareAction(true) })
+        .catch(() => {})
+    }
   }, [])
 
   // Firmware update QR scan — highest priority
