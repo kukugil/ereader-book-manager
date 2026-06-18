@@ -19,6 +19,8 @@ function HomeContent() {
   const [isFirmwareAction, setIsFirmwareAction] = useState(false)
   const t = useT()
 
+  const [firmwareAvailable, setFirmwareAvailable] = useState(false)
+
   useEffect(() => {
     if (typeof window === "undefined") return
     const h = window.location.hostname
@@ -27,16 +29,16 @@ function HomeContent() {
     if (params.get("action") === "firmware") {
       setIsFirmwareAction(true)
     }
-    // Auto-detect firmware when SN is present without explicit action
-    // (reader QR codes for waveform update only carry sn, not action=firmware)
-    if (!params.get("action") && params.get("sn")) {
-      const sn = params.get("sn")
-      fetch(`/api/v1/devices/${encodeURIComponent(sn)}/firmware`)
-        .then(r => r.ok ? r.json() : null)
-        .then(d => { if (d?.latest) setIsFirmwareAction(true) })
-        .catch(() => {})
-    }
   }, [])
+
+  // Check for available firmware when device SN is valid
+  useEffect(() => {
+    if (!deviceSN) { setFirmwareAvailable(false); return }
+    fetch(`/api/v1/devices/${encodeURIComponent(deviceSN)}/firmware`)
+      .then(r => r.ok ? r.json() : null)
+      .then(d => setFirmwareAvailable(!!d?.latest))
+      .catch(() => setFirmwareAvailable(false))
+  }, [deviceSN, refreshKey])
 
   // Firmware update QR scan — highest priority
   if (isFirmwareAction && deviceSN) {
@@ -95,6 +97,25 @@ function HomeContent() {
             {t("bookListTab")}
           </button>
         </div>
+
+        {/* Firmware update banner — only shows when firmware available */}
+        {firmwareAvailable && deviceSN && (
+          <div className="mb-4 sm:mb-6 px-4 py-3 bg-accent/10 border border-accent/30 rounded-sm flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="text-lg flex-shrink-0">📡</span>
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-foreground">固件更新可用</p>
+                <p className="text-xs text-muted-foreground truncate">设备有新的波形固件可以更新</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setIsFirmwareAction(true)}
+              className="flex-shrink-0 px-4 py-2 text-xs font-semibold bg-accent text-white rounded-sm hover:opacity-90 transition-opacity"
+            >
+              更新
+            </button>
+          </div>
+        )}
 
         <div className="min-h-[60vh] sm:min-h-[500px]">
           {activeTab === "upload" ? (

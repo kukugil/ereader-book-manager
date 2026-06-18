@@ -69,7 +69,10 @@ export function FirmwareUpdate({ sn }: { sn: string }) {
           body: JSON.stringify({ filename: data.latest.name }),
         }
       )
-      if (resp.ok) setDone(true)
+      if (resp.ok) {
+        setDone(true)
+        setTimeout(() => { window.location.href = "/" }, 2500)
+      }
       else {
         const body = await resp.json().catch(() => ({ error: "推送失败" }))
         setError(body.error || "推送失败")
