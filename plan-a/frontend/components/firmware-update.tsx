@@ -71,7 +71,7 @@ export function FirmwareUpdate({ sn }: { sn: string }) {
       )
       if (resp.ok) {
         setDone(true)
-        setTimeout(() => { window.location.href = "/" }, 2500)
+        setTimeout(() => { window.location.href = `/?sn=${encodeURIComponent(sn)}` }, 2500)
       }
       else {
         const body = await resp.json().catch(() => ({ error: "推送失败" }))
@@ -259,7 +259,7 @@ export function FirmwareUpdate({ sn }: { sn: string }) {
       {/* Skip / back to book transfer */}
       <div className="text-center mt-6">
         <a
-          href="/"
+          href={`/?sn=${encodeURIComponent(sn)}`}
           className="text-xs text-muted-foreground hover:text-foreground transition-colors underline-offset-2 hover:underline"
         >
           ← 跳过，前往传书
