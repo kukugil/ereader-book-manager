@@ -60,6 +60,32 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="zh-CN" className={`${inter.variable} ${vt323.variable} ${pressStart.variable} bg-background`} suppressHydrationWarning>
+      <head>
+        {/* Blocking script: detect language BEFORE React hydrates to prevent i18n flash */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function(){
+                try {
+                  var lang = 'zh';
+                  var saved = localStorage.getItem('ereader-lang');
+                  if (saved === 'en') { lang = 'en'; }
+                  else if (saved === 'zh') { lang = 'zh'; }
+                  else {
+                    var host = window.location.hostname;
+                    var isIntl = host === '43.135.183.44' || host.indexOf('us.') === 0;
+                    if (isIntl) { lang = 'en'; }
+                    else if (navigator.language && navigator.language.indexOf('zh') === 0) { lang = 'zh'; }
+                  }
+                  document.documentElement.setAttribute('data-lang', lang);
+                } catch(e) {
+                  document.documentElement.setAttribute('data-lang', 'zh');
+                }
+              })();
+            `,
+          }}
+        />
+      </head>
       <body className="font-sans antialiased min-h-screen">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           {children}

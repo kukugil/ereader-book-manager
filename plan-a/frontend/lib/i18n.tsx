@@ -37,6 +37,8 @@ const translations: Record<string, Record<Lang, string>> = {
   dragOrClickUpload: { zh: "拖拽文件到此处，或点击选择", en: "Drag files here or click to select" },
   dropToUpload: { zh: "松开以上传文件", en: "Drop to upload" },
   supportedFormats: { zh: "支持 TXT / EPUB / BIN，单文件最大 500MB", en: "Supports TXT / EPUB / BIN, max 500MB per file" },
+  unsupportedFormat: { zh: "不支持此文件格式，仅支持 TXT / EPUB / BIN", en: "Unsupported file format. Only TXT / EPUB / BIN allowed." },
+  fileTooLarge: { zh: "文件过大，单文件最大 500MB", en: "File too large. Maximum 500MB per file." },
   uploadProgress: { zh: "上传进度", en: "Upload progress" },
   uploadSuccess: { zh: "上传成功", en: "Uploaded" },
   uploadFailed: { zh: "失败", en: "Failed" },
@@ -100,24 +102,19 @@ const I18nContext = createContext<I18nContextType>({
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangRaw] = useState<Lang>(() => {
-    if (typeof window === "undefined") return "en"
-    // 1. URL param: ?lang=en or ?lang=zh
+    if (typeof window === "undefined") return "zh"
+    // 1. URL param: ?lang=en or ?lang=zh (explicit override)
     const params = new URLSearchParams(window.location.search)
     const urlLang = params.get("lang")
     if (urlLang === "en") return "en"
     if (urlLang === "zh") return "zh"
-    // 2. Saved preference
+    // 2. Pre-resolved language from blocking <script> in layout.tsx
     try {
-      const saved = localStorage.getItem("ereader-lang")
-      if (saved === "zh" || saved === "en") return saved
+      const pre = document.documentElement.getAttribute("data-lang")
+      if (pre === "zh" || pre === "en") return pre
     } catch {}
-    // 3. Host-based: international server → English
-    const host = window.location.hostname
-    const isIntl = host === "43.135.183.44" || host.startsWith("us.")
-    // 4. Browser language (sync — no flash)
-    if (!isIntl && navigator.language.startsWith("zh")) return "zh"
-    // 5. Fallback
-    return "en"
+    // 3. Fallback
+    return "zh"
   })
 
   // Wrap setLang to persist preference

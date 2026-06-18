@@ -53,8 +53,9 @@ function HomeContent() {
   return (
     <>
       <Toaster
-        position="top-center"
+        position="bottom-center"
         gap={8}
+        style={{ bottom: '40vh' }}
         toastOptions={{
           style: {
             background: 'var(--card)',

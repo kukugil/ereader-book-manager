@@ -104,8 +104,23 @@ export function UploadTab({ onUploadComplete }: UploadTabProps) {
     }
   }, [deviceSN, onUploadComplete])
 
+  const onDropRejected = useCallback((rejections: any[]) => {
+    for (const r of rejections) {
+      for (const err of r.errors) {
+        if (err.code === 'file-invalid-type') {
+          toast.error(t("unsupportedFormat"), { duration: 4000 })
+        } else if (err.code === 'file-too-large') {
+          toast.error(t("fileTooLarge"), { duration: 4000 })
+        } else {
+          toast.error(err.message, { duration: 3000 })
+        }
+      }
+    }
+  }, [t])
+
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
+    onDropRejected,
     accept: {
       'text/plain': ['.txt'],
       'application/epub+zip': ['.epub'],
