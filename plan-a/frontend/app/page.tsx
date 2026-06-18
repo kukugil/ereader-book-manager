@@ -11,7 +11,7 @@ import { SNProvider, useSN } from "@/hooks/sn-context"
 import { I18nProvider, useT } from "@/lib/i18n"
 
 function HomeContent() {
-  const { isNewSN, deviceSN, dismissNewSN } = useSN()
+  const { isNewSN, deviceSN, isValidSN, dismissNewSN } = useSN()
   const [activeTab, setActiveTab] = useState<"upload" | "list">("upload")
   const [refreshKey, setRefreshKey] = useState(0)
   const [isIntl, setIsIntl] = useState(false)
@@ -33,12 +33,12 @@ function HomeContent() {
 
   // Check for available firmware when device SN is valid
   useEffect(() => {
-    if (!deviceSN) { setFirmwareAvailable(false); return }
+    if (!deviceSN || !isValidSN) { setFirmwareAvailable(false); return }
     fetch(`/api/v1/devices/${encodeURIComponent(deviceSN)}/firmware`)
       .then(r => r.ok ? r.json() : null)
       .then(d => setFirmwareAvailable(!!d?.latest))
       .catch(() => setFirmwareAvailable(false))
-  }, [deviceSN, refreshKey])
+  }, [deviceSN, isValidSN, refreshKey])
 
   // Firmware update QR scan — highest priority
   if (isFirmwareAction && deviceSN) {
