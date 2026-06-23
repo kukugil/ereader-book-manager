@@ -10,26 +10,36 @@ interface StepInfo {
   badgeBg: string
   badgeColor: string
   screenshots: string[]
+  labels?: string[]
 }
 
 const steps: StepInfo[] = [
   {
     step: 1,
-    title: "开启蓝牙共享网络",
-    desc: "手机设置中搜索「蓝牙共享网络」并开启",
+    title: "开启网络共享",
+    desc: "安卓：开启「蓝牙共享网络」；部分机型需开启「个人热点」。iPhone：设置 → 个人热点",
     borderColor: "var(--success)",
     badgeBg: "#e6f0e8",
     badgeColor: "var(--success)",
-    screenshots: ["/guide/android-bluetooth-list.jpg"],
+    screenshots: [
+      "/guide/android-bluetooth-network.jpg",
+      "/guide/android-hotspot.jpg",
+      "/guide/iphone-hotspot.jpg",
+    ],
+    labels: ["安卓 · 蓝牙共享网络", "安卓 · 个人热点", "iPhone · 个人热点"],
   },
   {
     step: 2,
     title: "蓝牙配对",
-    desc: "手机设置 → 蓝牙，找到 E6S 阅读器并配对",
+    desc: "安卓：蓝牙设置中找到 E6S 并配对。iPhone：开启蓝牙，选择 E6S 完成配对",
     borderColor: "var(--accent)",
     badgeBg: "#faf0e8",
     badgeColor: "var(--accent)",
-    screenshots: ["/guide/android-bluetooth-network.jpg"],
+    screenshots: [
+      "/guide/android-bluetooth-pair.jpg",
+      "/guide/iphone-bluetooth-pair.jpg",
+    ],
+    labels: ["安卓 · 蓝牙配对", "iPhone · 蓝牙配对"],
   },
   {
     step: 3,
@@ -79,17 +89,20 @@ function FullView({ src, alt, onClose }: { src: string; alt: string; onClose: ()
 
 function PreviewPanel({
   screenshots,
+  labels,
   activeIndex,
   onIndexChange,
   borderColor,
 }: {
   screenshots: string[]
+  labels?: string[]
   activeIndex: number
   onIndexChange: (i: number) => void
   borderColor: string
 }) {
   const currentSrc = screenshots[activeIndex] || screenshots[0]
   const hasMultiple = screenshots.length > 1
+  const currentLabel = labels?.[activeIndex]
 
   return (
     <div className="px-8 py-10 sm:px-12 sm:py-12">
@@ -98,17 +111,21 @@ function PreviewPanel({
       </h3>
 
       <div
-        className="bg-secondary border border-border rounded-sm overflow-hidden mb-5 cursor-pointer"
+        className="bg-secondary border border-border rounded-sm overflow-hidden mb-3 cursor-pointer"
         onClick={() => window.open(currentSrc, "_blank")}
       >
         <img
           src={currentSrc}
-          alt="操作示意图"
+          alt={currentLabel || "操作示意图"}
           className="w-full h-auto object-contain"
           style={{ maxHeight: "520px" }}
           onError={(e) => { (e.target as HTMLImageElement).style.display = "none" }}
         />
       </div>
+
+      {currentLabel && (
+        <p className="text-xs text-muted-foreground text-center mb-3">{currentLabel}</p>
+      )}
 
       {hasMultiple && (
         <div className="flex justify-center gap-2 mb-5">
@@ -121,7 +138,7 @@ function PreviewPanel({
                 background: i === activeIndex ? borderColor : "var(--border)",
                 transform: i === activeIndex ? "scale(1.3)" : "scale(1)",
               }}
-              aria-label={`查看第${i + 1}张图`}
+              aria-label={labels?.[i] || `查看第${i + 1}张图`}
             />
           ))}
         </div>
@@ -224,6 +241,7 @@ export function SetupGuide({ sn, onComplete }: SetupGuideProps) {
           <div className="bg-card border border-border rounded-sm">
             <PreviewPanel
               screenshots={currentStep.screenshots}
+              labels={currentStep.labels}
               activeIndex={previewIndex}
               onIndexChange={setPreviewIndex}
               borderColor={currentStep.borderColor}
