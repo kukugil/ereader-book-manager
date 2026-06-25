@@ -23,9 +23,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>阅读器使用指南</title>
 <style>
-  body{visibility:hidden}
-</style>
-<style>
 :root {
   --bg:#f7f7f4; --card:#ffffff; --ink:#1f2328; --muted:#667085; --line:#e6e8ec;
   --brand:#1b74e4; --brand2:#dfeeff; --accent:#111827; --green:#21c55d;
@@ -378,7 +375,6 @@ function setLanguage(lang){
   if(urlEl) urlEl.textContent = cfg.cloudUrl;
   if(linkEl){ linkEl.href = cfg.cloudUrl; linkEl.textContent = cfg.cloudButton; }
   try{localStorage.setItem('reader-help-lang', lang)}catch(e){}
-  document.body.style.visibility = '';
 }
 
 const navItems = [...document.querySelectorAll('.nav-item')];
