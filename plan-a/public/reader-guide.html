@@ -1,9 +1,30 @@
 <!DOCTYPE html>
 <!-- saved from url=(0125)file:///C:/Users/Administrator/xwechat_files/wxid_mqajofyxrddo22_a1fe/msg/file/2026-06/reader_help_interactive_v5.html#pcbook -->
-<html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<html lang="zh-CN"><head>
+<script>
+// Blocking script: detect language BEFORE page renders to prevent flash
+(function(){
+  var lang='zh';
+  try{
+    var saved=localStorage.getItem('reader-help-lang');
+    if(saved==='en'||saved==='zh'){lang=saved;}
+    else{
+      var h=window.location.hostname;
+      if(h==='43.135.183.44'||h.indexOf('us.')===0){lang='en';}
+    }
+  }catch(e){}
+  document.documentElement.lang=lang==='en'?'en':'zh-CN';
+  document.documentElement.setAttribute('data-lang',lang);
+  if(lang==='en'){document.title='Reader User Guide';}
+})();
+<\/script>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>阅读器使用指南</title>
+<style>
+  body{visibility:hidden}
+</style>
 <style>
 :root {
   --bg:#f7f7f4; --card:#ffffff; --ink:#1f2328; --muted:#667085; --line:#e6e8ec;
@@ -357,6 +378,7 @@ function setLanguage(lang){
   if(urlEl) urlEl.textContent = cfg.cloudUrl;
   if(linkEl){ linkEl.href = cfg.cloudUrl; linkEl.textContent = cfg.cloudButton; }
   try{localStorage.setItem('reader-help-lang', lang)}catch(e){}
+  document.body.style.visibility = '';
 }
 
 const navItems = [...document.querySelectorAll('.nav-item')];
