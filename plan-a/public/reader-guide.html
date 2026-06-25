@@ -390,7 +390,8 @@ document.querySelectorAll('.phone-tab').forEach(tab=>{
 });
 document.querySelectorAll('.lang-switch button').forEach(btn=>btn.addEventListener('click',()=>setLanguage(btn.dataset.lang)));
 const savedLang = (()=>{try{return localStorage.getItem('reader-help-lang')}catch(e){return null}})();
-setLanguage(savedLang === 'en' ? 'en' : 'zh');
+const hostLang = (()=>{const h=window.location.hostname;return(h==='43.135.183.44'||h.startsWith('us.'))?'en':'zh'})();
+setLanguage(savedLang || hostLang);
 const start = location.hash ? location.hash.slice(1) : 'keys';
 activate(document.getElementById('panel-'+start) ? start : 'keys');
 </script>
