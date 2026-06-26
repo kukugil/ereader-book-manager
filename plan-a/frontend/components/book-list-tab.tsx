@@ -321,6 +321,15 @@ export function BookListTab({ refreshKey, onGoUpload }: BookListTabProps) {
     })
   }, [books, t])
 
+  // Select all books of current mode; if none selected, pick the majority mode
+  const handleSelectAll = useCallback(() => {
+    const selMode = selectionMode
+      || (books.filter(b => getBookMode(b) === 'books').length >= books.filter(b => getBookMode(b) === 'waveform').length ? 'books' : 'waveform')
+    setSelectedIds(new Set(books.filter(b => getBookMode(b) === selMode).map(b => b.id)))
+  }, [books, selectionMode])
+
+  const handleDeselectAll = () => setSelectedIds(new Set())
+
   const handlePushSelected = async () => {
     if (!deviceSN || selectedIds.size === 0) return
     setPushing(true)
@@ -410,14 +419,15 @@ export function BookListTab({ refreshKey, onGoUpload }: BookListTabProps) {
         </div>
       )}
 
-      {/* Action Buttons — sticky top on mobile */}
-      <div className="sm:static sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b border-border -mx-3 px-3 py-2.5 sm:mx-0 sm:px-0 sm:py-0 sm:border-0 sm:bg-transparent flex items-center gap-2 flex-wrap">
+      {/* Action Bar — sticky top on mobile */}
+      <div className="sm:static sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b border-border -mx-3 px-3 py-2 sm:mx-0 sm:px-0 sm:py-0 sm:border-0 sm:bg-transparent flex items-center gap-1.5 flex-wrap">
         <button
           onClick={handleRefresh}
           disabled={refreshing}
-          className="h-9 px-2.5 flex items-center gap-1.5 bg-secondary text-foreground text-xs sm:text-sm rounded hover:bg-secondary/70 transition-colors disabled:opacity-60 flex-shrink-0"
+          className="h-8 w-8 flex items-center justify-center bg-secondary text-foreground rounded hover:bg-secondary/70 transition-colors disabled:opacity-60 flex-shrink-0"
+          title={t("refresh") as string}
         >
-          <svg width="14" height="14" viewBox="0 0 16 16" className={`text-current sm:w-4 sm:h-4 ${refreshing ? 'animate-spin' : ''}`}>
+          <svg width="14" height="14" viewBox="0 0 16 16" className={`text-current ${refreshing ? 'animate-spin' : ''}`}>
             <rect x="7" y="1" width="2" height="2" fill="currentColor"/>
             <rect x="9" y="3" width="2" height="2" fill="currentColor"/>
             <rect x="11" y="5" width="2" height="2" fill="currentColor"/>
@@ -431,38 +441,40 @@ export function BookListTab({ refreshKey, onGoUpload }: BookListTabProps) {
             <rect x="3" y="5" width="2" height="2" fill="currentColor"/>
             <rect x="5" y="3" width="2" height="2" fill="currentColor"/>
           </svg>
-          <span className="hidden sm:inline">{t("refresh")}</span>
         </button>
-        {/* Push — primary action, flex-1 on mobile for thumb-friendly tap target */}
+
+        {/* Select all / deselect */}
+        <button
+          onClick={selectedIds.size > 0 ? handleDeselectAll : handleSelectAll}
+          disabled={books.length === 0}
+          className="h-8 px-2.5 text-xs rounded border border-border text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors flex-shrink-0"
+        >
+          {selectedIds.size > 0 ? (t("clearAll") as string) : (t("selectAll") as string)}
+        </button>
+
+        {/* Push — primary action, flex-1 for thumb-friendly tap */}
         <button
           onClick={handlePushSelected}
           disabled={selectedIds.size === 0 || pushing}
-          className={`h-9 px-3 sm:px-4 text-sm rounded flex items-center justify-center gap-1.5 sm:gap-2 transition-colors flex-shrink-0 flex-1 sm:flex-none
+          className={`h-8 px-3 text-xs sm:text-sm rounded flex items-center justify-center gap-1.5 transition-colors flex-shrink-0 flex-1 sm:flex-none
             ${selectedIds.size > 0
               ? "bg-primary text-primary-foreground hover:bg-primary/80"
               : "bg-muted text-muted-foreground cursor-not-allowed"
             }`}
         >
-          <svg width="14" height="14" viewBox="0 0 16 16" className="text-current sm:w-4 sm:h-4">
+          <svg width="12" height="12" viewBox="0 0 16 16" className="text-current">
             <polygon points="2,2 14,8 2,14" fill="currentColor"/>
           </svg>
           {pushing ? t("pushing") : t("pushSelected", selectedIds.size)}
         </button>
+
         {selectedIds.size > 0 && (
-          <>
-            <button
-              onClick={handleClearAllSelected}
-              className="h-9 px-3 text-sm rounded border border-border text-muted-foreground hover:text-foreground transition-colors flex-shrink-0"
-            >
-              {t("clearAll")}
-            </button>
-            <button
-              onClick={handleDeleteSelected}
-              className="h-9 px-3 text-sm rounded border border-destructive/40 text-destructive hover:bg-destructive/10 transition-colors flex-shrink-0"
-            >
-              {t("deleteShort")} ({selectedIds.size})
-            </button>
-          </>
+          <button
+            onClick={handleDeleteSelected}
+            className="h-8 px-2.5 text-xs rounded border border-destructive/40 text-destructive hover:bg-destructive/10 transition-colors flex-shrink-0"
+          >
+            {t("deleteShort") as string} {selectedIds.size}
+          </button>
         )}
       </div>
 
