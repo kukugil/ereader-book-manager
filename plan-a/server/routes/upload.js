@@ -76,6 +76,9 @@ function validateChunkMeta(body) {
 }
 
 async function registerBookFromFile({ sn, sourcePath, originalName, fileSize }) {
+  const t0 = Date.now();
+  const timings = {}; // per-step timing log for perf analysis
+
   if (!fileSize || fileSize <= 0) {
     const err = new Error('文件为空，无法上传 / File is empty');
     err.status = 400;
@@ -90,8 +93,10 @@ async function registerBookFromFile({ sn, sourcePath, originalName, fileSize }) 
 
   const fsp = require('fs/promises');
   const tmpPath = bookPath(sn, bookId, ext.replace('.', ''));
+  timings.copyFile = Date.now() - t0;
   await fsp.copyFile(sourcePath, tmpPath);
   await fsp.unlink(sourcePath).catch(() => {});
+  timings.ioDone = Date.now() - t0;
 
   // Detect real type — don't trust extension
   const detection = detectFileType(tmpPath, originalName);
@@ -105,6 +110,7 @@ async function registerBookFromFile({ sn, sourcePath, originalName, fileSize }) 
 
   const format = detection.format;
   const file_type = detection.file_type;
+  timings.detect = Date.now() - t0;
 
   // Truncate title to fit within 150-byte download URL limit
   const title = truncateTitleForURL(rawTitle, sn, bookId, format, 150);
@@ -112,6 +118,7 @@ async function registerBookFromFile({ sn, sourcePath, originalName, fileSize }) 
   const finalPath = bookPath(sn, bookId, format);
   if (tmpPath !== finalPath) await fsp.rename(tmpPath, finalPath);
   const checksum = await sha256File(finalPath);
+  timings.sha256 = Date.now() - t0;
 
   extractCover(finalPath, sn, bookId, format, title).catch(err =>
     console.error(`Cover extraction error for ${bookId}: ${err.message}`)
@@ -124,8 +131,23 @@ async function registerBookFromFile({ sn, sourcePath, originalName, fileSize }) 
     author: '', file_size: fileSize, format,
     checksum, metadata_version: 1, sort_order: sortOrder,
   });
+  timings.dbDone = Date.now() - t0;
 
   await regenerateManifest(sn);
+  timings.manifestDone = Date.now() - t0;
+  timings.total = Date.now() - t0;
+
+  // Perf log — one JSON line per book to /tmp/ereader-perf.log
+  try {
+    const { appendFileSync } = require('fs');
+    appendFileSync('/tmp/ereader-perf.log', JSON.stringify({
+      bookId, title: title.slice(0, 30), fileSize, sn,
+      timings,
+      sortOrder,
+      manifestBookCount: db.getBooksBySn(sn).length,
+      ts: new Date().toISOString(),
+    }) + '\n');
+  } catch {}
 
   return {
     book_id: bookId,
@@ -257,7 +279,7 @@ async function writeCompletedChunkUpload(uploadId, result) {
  *               $ref: '#/components/schemas/Error'
  */
 router.post('/books/upload',
-  rateLimiter(),
+  rateLimiter(300),
   upload.single('file'),
   validateSN,
   asyncHandler(async (req, res) => {

@@ -22,7 +22,7 @@ const CONFIG = {
   COVER_MAX_SIZE: 30 * 1024,               // 30KB
   SN_PATTERN: /^[a-zA-Z0-9][a-zA-Z0-9-]{0,63}$/,
   RATE_LIMIT_WINDOW_MS: 60 * 1000,
-  RATE_LIMIT_MAX: 30,
+  RATE_LIMIT_MAX: 120,   // per IP per minute — high enough for batch uploads
   FIRMWARE_DIR: process.env.FIRMWARE_DIR
     || path.resolve(process.env.STORAGE_OVERRIDE || '/opt/plan-a', 'firmware'),
 };
