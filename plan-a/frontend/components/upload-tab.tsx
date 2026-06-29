@@ -5,7 +5,7 @@ import { useDropzone } from "react-dropzone"
 import { toast } from "sonner"
 import { useSN } from "@/hooks/sn-context"
 import { useT } from "@/lib/i18n"
-import { uploadBook, uploadBooks, formatSize } from "@/lib/api"
+import { uploadBook, formatSize } from "@/lib/api"
 
 interface UploadedFile {
   name: string
@@ -43,73 +43,44 @@ export function UploadTab({ onUploadComplete }: UploadTabProps) {
     }))
 
     setUploadedFiles((prev) => [...prev, ...newFiles])
-    setTotalProgress(0)
-    setTotalSize(nonEmpty.reduce((sum, f) => sum + f.size, 0))
+    setTotalSize(prev => prev + nonEmpty.reduce((sum, f) => sum + f.size, 0))
 
-    if (nonEmpty.length === 1) {
-      const file = nonEmpty[0]
-      const fileEntry = newFiles[0]
-      uploadBook(deviceSN, file, (loaded, total) => {
-        setTotalProgress(Math.round((loaded / total) * 100))
-      })
-        .then((result) => {
-          setUploadedFiles((prev) =>
-            prev.map((f) =>
-              f.id === fileEntry.id
-                ? { ...f, status: "success" as const, bookId: result.book_id, progress: 100 }
-                : f
-            )
-          )
-          toast.success(t("uploadSuccess"))
-          onUploadComplete?.()
-        })
-        .catch((err) => {
-          setUploadedFiles((prev) =>
-            prev.map((f) =>
-              f.id === fileEntry.id
-                ? { ...f, status: "error" as const, error: err.message }
-                : f
-            )
-          )
-          toast.error(err.message || t("uploadFailed"))
-        })
-    } else if (nonEmpty.length > 1) {
-      uploadBooks(deviceSN, nonEmpty, (loaded, total) => {
-        setTotalProgress(Math.round((loaded / total) * 100))
-      })
-        .then((result) => {
-          setUploadedFiles((prev) =>
-            prev.map((f, i) => {
-              const match = result.results[i]
-              if (match) {
-                return {
-                  ...f,
-                  status: match.status === "ok" ? ("success" as const) : ("error" as const),
-                  bookId: match.book_id,
-                  error: match.reason,
-                  progress: 100,
-                }
-              }
-              return f
-            })
-          )
-          const ok = result.results.filter(r => r.status === "ok").length
-          const fail = result.results.filter(r => r.status === "error").length
-          if (fail === 0) toast.success(t("uploadSuccess"))
-          else toast.error(`${ok} ok, ${fail} failed`)
-          onUploadComplete?.()
-        })
-        .catch((err) => {
-          setUploadedFiles((prev) =>
-            prev.map((f) =>
-              f.status === "uploading"
-                ? { ...f, status: "error" as const, error: err.message }
-                : f
-            )
-          )
-        })
-    }
-  }, [deviceSN, onUploadComplete])
+    // Upload files one by one with individual progress tracking
+    let completedSize = 0
+    const total = nonEmpty.reduce((sum, f) => sum + f.size, 0)
+
+    ;(async () => {
+      let ok = 0
+      let fail = 0
+      for (let i = 0; i < nonEmpty.length; i++) {
+        const file = nonEmpty[i]
+        const fileEntry = newFiles[i]
+        try {
+          const result = await uploadBook(deviceSN, file, (loaded) => {
+            setTotalProgress(Math.round(((completedSize + loaded) / total) * 100))
+            setUploadedFiles(prev => prev.map(f =>
+              f.id === fileEntry.id ? { ...f, progress: Math.round((loaded / file.size) * 100) } : f
+            ))
+          })
+          completedSize += file.size
+          setUploadedFiles(prev => prev.map(f =>
+            f.id === fileEntry.id ? { ...f, status: "success" as const, bookId: result.book_id, progress: 100 } : f
+          ))
+          ok++
+        } catch (err: any) {
+          completedSize += file.size
+          setUploadedFiles(prev => prev.map(f =>
+            f.id === fileEntry.id ? { ...f, status: "error" as const, error: err.message, progress: 0 } : f
+          ))
+          fail++
+        }
+      }
+      setTotalProgress(100)
+      if (fail === 0) toast.success(t("uploadSuccess"))
+      else toast.error(`${ok} ok, ${fail} failed`)
+      onUploadComplete?.()
+    })()
+  }, [deviceSN, onUploadComplete, t])
 
   const onDropRejected = useCallback((rejections: any[]) => {
     for (const r of rejections) {
@@ -220,14 +191,14 @@ export function UploadTab({ onUploadComplete }: UploadTabProps) {
         </div>
       )}
 
-      {/* Uploaded Files List */}
+      {/* Uploaded Files List — per-file progress bars */}
       {uploadedFiles.length > 0 && (
         <div className="space-y-1.5 sm:space-y-2">
           {uploadedFiles.map((file) => (
             <div
               key={file.id}
               className={`
-                border-l-4 px-3 sm:px-4 py-2 sm:py-3 flex items-center gap-2 rounded-r
+                border-l-4 px-3 sm:px-4 py-2 sm:py-3 rounded-r
                 ${file.status === "success"
                   ? "border-success bg-success/5"
                   : file.status === "error"
@@ -236,7 +207,8 @@ export function UploadTab({ onUploadComplete }: UploadTabProps) {
                 }
               `}
             >
-              <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                {/* Status icon */}
                 {file.status === "uploading" && (
                   <div className="flex gap-1 flex-shrink-0">
                     {[...Array(3)].map((_, i) => (
@@ -263,13 +235,27 @@ export function UploadTab({ onUploadComplete }: UploadTabProps) {
                     <rect x="2" y="2" width="12" height="12" fill="currentColor"/>
                   </svg>
                 )}
-                <span className="text-foreground text-xs sm:text-sm truncate">
-                  {file.name}
-                </span>
+
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-foreground text-xs sm:text-sm truncate">{file.name}</span>
+                    <span className="text-xs text-muted-foreground flex-shrink-0">
+                      {file.status === "success" ? t("uploadSuccess")
+                        : file.status === "error" ? t("uploadFailed")
+                        : `${(file.progress || 0)}%`}
+                    </span>
+                  </div>
+                  {/* Individual progress bar */}
+                  {file.status === "uploading" && (
+                    <div className="w-full h-1.5 bg-secondary rounded overflow-hidden mt-1.5">
+                      <div
+                        className="h-full bg-accent rounded transition-all duration-200"
+                        style={{ width: `${file.progress || 0}%` }}
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
-              <span className="text-xs text-muted-foreground flex-shrink-0 hidden sm:inline">
-                {file.status === "success" ? t("uploadSuccess") : file.status === "error" ? t("uploadFailed") : t("uploading")}
-              </span>
             </div>
           ))}
         </div>
