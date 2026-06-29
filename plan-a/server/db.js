@@ -50,7 +50,7 @@ function initSchema() {
   // Migrate: fix garbled GBK titles (Windows curl uploads with non-UTF-8 filenames)
   try {
     const books = db.prepare('SELECT book_id, title FROM books WHERE deleted_at IS NULL').all();
-    const update = db.prepare('UPDATE books SET title = ?, updated_at = datetime(\"now\") WHERE book_id = ?');
+    const update = db.prepare("UPDATE books SET title = ?, updated_at = datetime('now') WHERE book_id = ?");
     let _fixed = 0;
     for (const b of books) {
       const str = b.title;
