@@ -11,14 +11,28 @@ const { validateSN, rateLimiter, asyncHandler } = require('../middleware');
 
 const router = express.Router();
 
-// Fix double-encoded UTF-8 filenames from multer/busboy.
-// Busboy may interpret UTF-8 bytes of the Content-Disposition filename as Latin-1,
-// causing mojibake when those characters are later re-encoded as UTF-8.
+// Fix double-encoded filenames from multer/busboy.
+// Handles: (1) Latin-1→UTF-8 double encoding, (2) Windows GBK filenames
+// treated as Latin-1, (3) already-valid UTF-8 with CJK.
 function fixFilenameEncoding(str) {
   if (!str || /^[\x00-\x7F]*$/.test(str)) return str || '';
+  // Already valid CJK — no fix needed
   if (/[一-鿿㐀-䶿぀-ゟ゠-ヿ]/.test(str)) return str;
-  const fixed = Buffer.from(str, 'latin1').toString('utf8');
-  return /[一-鿿]/.test(fixed) ? fixed : str;
+
+  // Fix 1: Latin-1 → UTF-8 (multer/busboy double encoding)
+  const latin1Fix = Buffer.from(str, 'latin1').toString('utf8');
+  if (/[一-鿿]/.test(latin1Fix)) return latin1Fix;
+
+  // Fix 2: GBK bytes treated as Latin-1 (Windows curl/system filenames)
+  try {
+    const bytes = new Uint8Array(str.length);
+    for (let i = 0; i < str.length; i++) bytes[i] = str.charCodeAt(i) & 0xFF;
+    const decoder = new TextDecoder('gb18030', { fatal: true });
+    const gbkFix = decoder.decode(bytes);
+    if (/[一-鿿]/.test(gbkFix)) return gbkFix;
+  } catch {}
+
+  return str;
 }
 
 const uploadDir = path.join(CONFIG.STORAGE_ROOT, 'tmp');

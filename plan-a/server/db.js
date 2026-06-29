@@ -46,6 +46,27 @@ function initSchema() {
     sn TEXT PRIMARY KEY,
     target INTEGER DEFAULT 1
   )`);
+
+  // Migrate: fix garbled GBK titles (Windows curl uploads with non-UTF-8 filenames)
+  try {
+    const books = db.prepare('SELECT book_id, title FROM books WHERE deleted_at IS NULL').all();
+    const update = db.prepare('UPDATE books SET title = ?, updated_at = datetime(\"now\") WHERE book_id = ?');
+    let _fixed = 0;
+    for (const b of books) {
+      const str = b.title;
+      if (!str || /[一-鿿]/.test(str)) continue;
+      const bytes = new Uint8Array(str.length);
+      let hasHigh = false;
+      for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); bytes[i] = c; if (c > 0x7F) hasHigh = true; }
+      if (!hasHigh) continue;
+      try {
+        const decoder = new TextDecoder('gb18030', { fatal: true });
+        const corrected = decoder.decode(bytes);
+        if (/[一-鿿]/.test(corrected)) { update.run(corrected, b.book_id); _fixed++; }
+      } catch {}
+    }
+    if (_fixed > 0) console.log('GBK title migration: fixed ' + _fixed + ' garbled book titles');
+  } catch { /* migration best-effort */ }
 }
 
 function insertBook(book) {
