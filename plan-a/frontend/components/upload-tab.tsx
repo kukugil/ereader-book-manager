@@ -55,25 +55,34 @@ export function UploadTab({ onUploadComplete }: UploadTabProps) {
       for (let i = 0; i < nonEmpty.length; i++) {
         const file = nonEmpty[i]
         const fileEntry = newFiles[i]
+
+        // Helper: one upload attempt with progress
+        const attempt = () => uploadBook(deviceSN, file, (loaded) => {
+          setTotalProgress(Math.round(((completedSize + loaded) / total) * 100))
+          setUploadedFiles(prev => prev.map(f =>
+            f.id === fileEntry.id ? { ...f, progress: Math.round((loaded / file.size) * 100) } : f
+          ))
+        })
+
+        let result
         try {
-          const result = await uploadBook(deviceSN, file, (loaded) => {
-            setTotalProgress(Math.round(((completedSize + loaded) / total) * 100))
+          result = await attempt()
+        } catch {
+          // Retry once on network failure — catches transient TCP drops / GC pauses
+          try { result = await attempt() } catch (err: any) {
+            completedSize += file.size
             setUploadedFiles(prev => prev.map(f =>
-              f.id === fileEntry.id ? { ...f, progress: Math.round((loaded / file.size) * 100) } : f
+              f.id === fileEntry.id ? { ...f, status: "error" as const, error: err.message, progress: 0 } : f
             ))
-          })
-          completedSize += file.size
-          setUploadedFiles(prev => prev.map(f =>
-            f.id === fileEntry.id ? { ...f, status: "success" as const, bookId: result.book_id, progress: 100 } : f
-          ))
-          ok++
-        } catch (err: any) {
-          completedSize += file.size
-          setUploadedFiles(prev => prev.map(f =>
-            f.id === fileEntry.id ? { ...f, status: "error" as const, error: err.message, progress: 0 } : f
-          ))
-          fail++
+            fail++
+            continue
+          }
         }
+        completedSize += file.size
+        setUploadedFiles(prev => prev.map(f =>
+          f.id === fileEntry.id ? { ...f, status: "success" as const, bookId: result.book_id, progress: 100 } : f
+        ))
+        ok++
       }
       setTotalProgress(100)
       if (fail === 0) toast.success(t("uploadSuccess"))
