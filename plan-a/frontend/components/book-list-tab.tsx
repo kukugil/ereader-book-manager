@@ -366,14 +366,22 @@ export function BookListTab({ refreshKey, onGoUpload }: BookListTabProps) {
 
   const handleDeleteSelected = async () => {
     if (!deviceSN || selectedIds.size === 0) return
-    showConfirm(t("deleteConfirm", `${selectedIds.size} books`), async () => {
+    const count = selectedIds.size
+    showConfirm(t("deleteConfirm", `${count} books`), async () => {
       setError("")
       let failed = 0
+      let done = 0
       for (const id of selectedIds) {
         try { await deleteBook(deviceSN, id) } catch { failed++ }
+        done++
+        // Instant visual feedback: remove book from list as we go
+        setBooks(prev => prev.filter(b => b.id !== id))
+        setSelectedIds(prev => { const next = new Set(prev); next.delete(id); return next })
+        // Toast progress every 5 books or on last one
+        if (done % 5 === 0 || done === count) {
+          toast(`${t("deleting")} ${done}/${count}`)
+        }
       }
-      setBooks(prev => prev.filter(b => !selectedIds.has(b.id)))
-      setSelectedIds(new Set())
       if (failed) setError(`${failed} book(s) failed to delete`)
     })
   }

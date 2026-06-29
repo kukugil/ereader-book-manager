@@ -59,6 +59,7 @@ const translations: Record<string, Record<Lang, string>> = {
   unknownAuthor: { zh: "未知", en: "Unknown" },
   loadFailed: { zh: "加载失败", en: "Load failed" },
   deleteFailed: { zh: "删除失败", en: "Delete failed" },
+  deleting: { zh: "删除中", en: "Deleting" },
 
   // File List
   bookListTab: { zh: "文件列表", en: "File List" },
