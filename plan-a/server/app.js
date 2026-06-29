@@ -19,6 +19,18 @@ const app = express();
 app.set('etag', false);
 app.use(express.json());
 
+// Request logger — tail with: ssh root@124.222.157.77 'tail -f /tmp/ereader-upload.log'
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const sn = req.params?.sn || req.body?.sn || req.query?.sn || req.validatedSN || '-';
+    const line = `[${new Date().toISOString()}] ${req.method} ${req.path} sn=${sn} ${res.statusCode} ${Date.now() - start}ms`;
+    console.log(line);
+    try { require('fs').appendFileSync('/tmp/ereader-upload.log', line + '\n'); } catch {}
+  });
+  next();
+});
+
 const session = require('express-session');
 app.use(session({
   secret: process.env.SESSION_SECRET || 'ereader-admin-secret-change-me',
@@ -151,6 +163,13 @@ try {
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, { customSiteTitle: 'E-Reader API Docs' }));
   app.get('/api-docs.json', (_req, res) => res.json(swaggerSpec));
 } catch { /* swagger not available */ }
+
+// Admin SPA — must come before express.static (admin/ dir causes 301 redirect)
+app.get('/admin', (req, res) => {
+  const adminHtml = path.join(__dirname, '..', 'public', 'admin.html');
+  if (fs.existsSync(adminHtml)) return res.sendFile(adminHtml);
+  res.status(404).send('Admin page not found');
+});
 
 // Serve web frontend
 const staticDir = path.join(__dirname, '..', 'public');
