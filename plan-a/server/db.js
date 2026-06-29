@@ -39,6 +39,7 @@ function initSchema() {
   try { db.exec('ALTER TABLE books ADD COLUMN selected INTEGER DEFAULT 0'); } catch {}
   try { db.exec('ALTER TABLE books ADD COLUMN filename TEXT DEFAULT \'\''); } catch {}
   try { db.exec('ALTER TABLE books ADD COLUMN file_type TEXT DEFAULT \'book\''); } catch {}
+  try { db.exec('ALTER TABLE books ADD COLUMN deleted_at TEXT DEFAULT NULL'); } catch {}
 
   // Device-level config
   db.exec(`CREATE TABLE IF NOT EXISTS device_config (
@@ -67,16 +68,18 @@ function insertBook(book) {
 
 function getBooksBySn(sn) {
   return getDb().prepare(
-    'SELECT * FROM books WHERE sn = ? ORDER BY sort_order ASC, created_at DESC'
+    'SELECT * FROM books WHERE sn = ? AND deleted_at IS NULL ORDER BY sort_order ASC, created_at DESC'
   ).all(sn);
 }
 
 function getBook(bookId) {
-  return getDb().prepare('SELECT * FROM books WHERE book_id = ?').get(bookId);
+  return getDb().prepare('SELECT * FROM books WHERE book_id = ? AND deleted_at IS NULL').get(bookId);
 }
 
 function deleteBook(bookId) {
-  return getDb().prepare('DELETE FROM books WHERE book_id = ?').run(bookId);
+  return getDb().prepare(
+    "UPDATE books SET deleted_at = datetime('now'), updated_at = datetime('now') WHERE book_id = ? AND deleted_at IS NULL"
+  ).run(bookId);
 }
 
 function updateSortOrder(bookId, sortOrder) {
@@ -113,8 +116,29 @@ function selectBooks(sn, bookIds) {
 
 function getSelectedBooksBySn(sn) {
   return getDb().prepare(
-    'SELECT * FROM books WHERE sn = ? AND selected = 1 ORDER BY sort_order ASC, created_at DESC'
+    'SELECT * FROM books WHERE sn = ? AND selected = 1 AND deleted_at IS NULL ORDER BY sort_order ASC, created_at DESC'
   ).all(sn);
+}
+
+// Admin: all books including deleted
+function getAllBooksBySn(sn) {
+  return getDb().prepare(
+    'SELECT * FROM books WHERE sn = ? ORDER BY deleted_at IS NULL DESC, created_at DESC'
+  ).all(sn);
+}
+
+// Admin: all books across all SNs (with pagination support)
+function getAllBooks(limit = 200, offset = 0) {
+  return getDb().prepare(
+    'SELECT * FROM books ORDER BY created_at DESC LIMIT ? OFFSET ?'
+  ).all(limit, offset);
+}
+
+// Admin: count total books per SN
+function getBookStatsBySN() {
+  return getDb().prepare(
+    "SELECT sn, COUNT(*) as total, SUM(CASE WHEN deleted_at IS NULL THEN 1 ELSE 0 END) as active, SUM(CASE WHEN deleted_at IS NOT NULL THEN 1 ELSE 0 END) as deleted, SUM(CASE WHEN deleted_at IS NULL THEN file_size ELSE 0 END) as total_size FROM books GROUP BY sn ORDER BY sn"
+  ).all();
 }
 
 function setDeviceTarget(sn, target) {
@@ -132,4 +156,4 @@ function closeDb() {
   if (db) { db.close(); db = null; }
 }
 
-module.exports = { getDb, insertBook, getBooksBySn, getBook, deleteBook, updateSortOrder, updateMetadata, selectBooks, getSelectedBooksBySn, setDeviceTarget, getDeviceTarget, closeDb };
+module.exports = { getDb, insertBook, getBooksBySn, getBook, deleteBook, updateSortOrder, updateMetadata, selectBooks, getSelectedBooksBySn, setDeviceTarget, getDeviceTarget, closeDb, getAllBooksBySn, getAllBooks, getBookStatsBySN };

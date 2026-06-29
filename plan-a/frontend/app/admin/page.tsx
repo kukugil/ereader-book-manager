@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 import { AdminLogin } from "@/components/admin-login"
 import { AdminSidebar } from "@/components/admin-sidebar"
 import { FirmwareManager } from "@/components/firmware-manager"
+import { DeviceBookManager } from "@/components/device-book-manager"
 
 export default function AdminPage() {
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null) // null = checking
@@ -42,6 +43,7 @@ export default function AdminPage() {
       <main className="flex-1 p-6 lg:p-8 overflow-auto">
         <div className="max-w-3xl">
           {activeNav === "firmware" && <FirmwareManager />}
+          {activeNav === "devices" && <DeviceBookManager />}
         </div>
       </main>
     </div>

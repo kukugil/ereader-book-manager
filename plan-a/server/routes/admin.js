@@ -7,6 +7,7 @@ const multer = require('multer');
 const CONFIG = require('../config');
 const { requireAdmin } = require('../middleware/admin-auth');
 const { asyncHandler } = require('../middleware');
+const db = require('../db');
 
 const router = express.Router();
 
@@ -115,6 +116,51 @@ router.delete('/admin/firmware/:name',
     await fsp.unlink(filePath);
     res.json({ ok: true });
   })
+);
+
+// ======= Book Management (soft-delete aware) =======
+
+/**
+ * GET /api/v1/admin/books/stats — per-SN book statistics
+ */
+router.get('/admin/books/stats',
+  requireAdmin,
+  (req, res) => {
+    const stats = db.getBookStatsBySN();
+    res.json({ stats });
+  }
+);
+
+/**
+ * GET /api/v1/admin/books — all books with pagination
+ * Query: ?sn=XXX (filter by SN), ?deleted=1 (show only deleted), ?limit=200&offset=0
+ */
+router.get('/admin/books',
+  requireAdmin,
+  (req, res) => {
+    const sn = req.query.sn || null;
+    const showDeleted = req.query.deleted === '1';
+    const limit = Math.min(parseInt(req.query.limit) || 200, 500);
+    const offset = parseInt(req.query.offset) || 0;
+
+    let books;
+    if (sn) {
+      books = db.getAllBooksBySn(sn);
+      if (!showDeleted) {
+        books = books.filter(b => b.deleted_at === null);
+      } else {
+        books = books.filter(b => b.deleted_at !== null);
+      }
+    } else {
+      books = db.getAllBooks(limit, offset);
+      if (!showDeleted) {
+        books = books.filter(b => b.deleted_at === null);
+      }
+      books = books.slice(0, limit);
+    }
+
+    res.json({ books, total: books.length });
+  }
 );
 
 module.exports = router;

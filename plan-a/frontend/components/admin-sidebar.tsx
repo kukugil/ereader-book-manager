@@ -16,7 +16,7 @@ interface AdminSidebarProps {
 export function AdminSidebar({ active, onNav, onLogout }: AdminSidebarProps) {
   const items: NavItem[] = [
     { label: "固件管理", icon: "📦", active: active === "firmware" },
-    { label: "设备列表", icon: "📋", active: active === "devices", disabled: true },
+    { label: "设备列表", icon: "📋", active: active === "devices" },
   ]
 
   return (
